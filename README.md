@@ -56,7 +56,7 @@ Reading happens on a dedicated e-reader; the web app is only needed for those br
 
 ## Goals
 
-Achieve feature parity with Calibre-Web while embracing serverless principles and modern web technologies.
+Cover the Calibre-Web features that fit a serverless app, built on modern web technologies. [Comparison with Calibre-Web](#comparison-with-calibre-web) records the decision for each feature.
 
 ## Tech Stack
 
@@ -138,35 +138,83 @@ App Check enforcement takes effect the moment `terraform apply` creates it; from
 
 [docs/security.md](docs/security.md) covers what App Check adds.
 
-## Roadmap
+## Comparison with Calibre-Web
 
-Shipped:
+Not every Calibre-Web feature belongs in a serverless app where each account owns its own library. Each row records what this project does about one feature.
 
-- [x] Authentication, with password reset
-- [x] Library dashboard
-- [x] Book upload — several files at once, in a background queue that survives in-app navigation and resumes uploads interrupted mid-transfer
-- [x] Multiple file formats per book (EPUB, PDF, MOBI, AZW, AZW3, FB2, TXT)
-- [x] Auto-extract metadata from uploaded books (EPUB, PDF)
-- [x] Book metadata editor
-- [x] Book cover management, including custom cover upload
-- [x] Book deletion
-- [x] Filter and sort the library by author, series, publisher, tag, language and rating
-- [x] Bookshelves (user-created collections)
-- [x] Fetch metadata from external sources by title or identifier
-- [x] OPDS catalog with per-bookshelf feeds, authorized per app through OAuth
-- [x] Built-in reader for PDF and EPUB, including vertical writing
+✅ shipped · 🟡 partly shipped · 🗓️ planned · ❌ not planned · — not offered
 
-Planned:
+### Library
 
-- [ ] Book detail page
-- [ ] Book search
-- [ ] Reading progress tracking
-- [ ] Send-to-Kindle
-- [ ] NotebookLM integration
-- [ ] ML-based metadata extraction from cover images (fallback)
-- [ ] Social login
-- [ ] Two-factor authentication
-- [ ] Passkey support
+| Feature                            | Calibre-Web | This project | Notes                                                                                                            |
+| ---------------------------------- | :---------: | :----------: | ---------------------------------------------------------------------------------------------------------------- |
+| Upload books                       |     ✅      |      ✅      | Several files at once, in a background queue that resumes uploads interrupted mid-transfer                       |
+| Multiple formats per book          |     ✅      |      ✅      | EPUB, PDF, MOBI, AZW, AZW3, CBZ, FB2, TXT                                                                        |
+| Book details page                  |     ✅      |      ✅      |                                                                                                                  |
+| Delete books                       |     ✅      |      ✅      |                                                                                                                  |
+| Bookshelves                        |     ✅      |      ✅      |                                                                                                                  |
+| Share bookshelves                  |     ✅      |      🗓️      | Read-only, with other accounts on the same deployment                                                            |
+| Filter and sort                    |     ✅      |      🟡      | Filters on only one of author, tag and language at a time, a Firestore query limit                               |
+| Text search                        |     ✅      |      🗓️      | By title and author, in the web app and the OPDS catalog                                                         |
+| Advanced search                    |     ✅      |      ❌      | Exclusions, date ranges and description search do not map onto Firestore queries; the filter covers everyday use |
+| Category list pages                |     ✅      |      ❌      | The filter's author, series, publisher, tag and language pickers do the same job                                 |
+| Duplicate detection on upload      |      —      |      🗓️      |                                                                                                                  |
+| Bulk edit and merge books          |     ✅      |      ❌      | Editing one book at a time is enough for a personal library                                                      |
+| Manual order within a bookshelf    |     ✅      |      ❌      | Bookshelves sort like the library; membership is stored on each book, so a custom order needs a new data model   |
+| Discover, Hot and download history |     ✅      |      ❌      | Of little use in a personal library; sorting by recently read and Continue reading cover it                      |
+| Archive books                      |     ✅      |      ❌      | Bookshelves and read status already organize the library                                                         |
+
+### Metadata
+
+| Feature                            | Calibre-Web | This project | Notes                                                                                             |
+| ---------------------------------- | :---------: | :----------: | ------------------------------------------------------------------------------------------------- |
+| Edit metadata                      |     ✅      |      ✅      |                                                                                                   |
+| Manage covers                      |     ✅      |      ✅      | Including custom cover upload                                                                     |
+| Extract metadata on upload         |     ✅      |      🟡      | EPUB, PDF and CBZ; MOBI, AZW, AZW3 and FB2 planned                                                |
+| Fetch metadata from the internet   |     ✅      |      🟡      | Google Play Books only; Japanese sources and ComicVine planned                                    |
+| Custom columns                     |     ✅      |      🗓️      |                                                                                                   |
+| Embed metadata in downloaded files |     ✅      |      🗓️      | EPUB only                                                                                         |
+| Convert between formats            |     ✅      |      ❌      | Send to Kindle accepts EPUB, and keeping a Calibre container around does not fit a serverless app |
+| Import a Calibre library           |     ✅      |      🗓️      | Metadata, covers, files and custom columns from `metadata.db`                                     |
+
+### Reading
+
+| Feature                | Calibre-Web | This project | Notes                                                                                             |
+| ---------------------- | :---------: | :----------: | ------------------------------------------------------------------------------------------------- |
+| In-browser reader      |     ✅      |      🟡      | EPUB (including vertical writing), PDF and CBZ; TXT planned; CBR, CBT, DJVU and audio not planned |
+| Read and unread status |     ✅      |      ✅      |                                                                                                   |
+| Reading progress       |     ✅      |      ✅      | Resumes where you left off and estimates the reading time left                                    |
+| Download books         |     ✅      |      ✅      |                                                                                                   |
+
+### Devices and integrations
+
+| Feature                          | Calibre-Web | This project | Notes                                                                                                                                                                               |
+| -------------------------------- | :---------: | :----------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OPDS catalog                     |     ✅      |      🟡      | All books and bookshelves, authorized per app through OAuth; search and author, series and tag feeds planned; publisher, language, rating, format and read-status feeds not planned |
+| Send to e-reader by email        |     ✅      |      🗓️      |                                                                                                                                                                                     |
+| Kobo sync                        |     ✅      |      ❌      | It mimics Kobo's undocumented store API; Kobo devices can read the OPDS catalog through KOReader                                                                                    |
+| Magic link sign-in for e-readers |     ✅      |      ❌      | Devices use the OPDS catalog, authorized per app through OAuth                                                                                                                      |
+| Send to Gemini Notebook          |      —      |      🗓️      | Formerly NotebookLM                                                                                                                                                                 |
+
+### Accounts
+
+| Feature                               | Calibre-Web | This project | Notes                                                                                                 |
+| ------------------------------------- | :---------: | :----------: | ----------------------------------------------------------------------------------------------------- |
+| Sign in and reset password            |     ✅      |      ✅      |                                                                                                       |
+| Manage your account                   |     ✅      |      ✅      | Change the email and password; unlike Calibre-Web, also delete your own account with its library      |
+| Users, roles and permissions          |     ✅      |      ❌      | Each account owns its own library, so there is no shared library to grant permissions on              |
+| Public registration and guest access  |     ✅      |      ❌      | Whoever deploys it creates the accounts; open sign-up would let strangers add to their storage bill   |
+| Social login                          |     ✅      |      🗓️      |                                                                                                       |
+| LDAP and reverse-proxy authentication |     ✅      |      ❌      | Firebase Authentication has no LDAP, and nothing sits in front of Firebase Hosting to vouch for users |
+| Two-factor authentication             |      —      |      🗓️      |                                                                                                       |
+| Passkeys                              |      —      |      🗓️      | Waits for Firebase Authentication to support them                                                     |
+| UI translations                       |     ✅      |      🗓️      | Japanese                                                                                              |
+
+### Administration
+
+| Feature                                                                           | Calibre-Web | This project | Notes                                                                                                                                              |
+| --------------------------------------------------------------------------------- | :---------: | :----------: | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin settings, self-update, log viewer, scheduled tasks and Google Drive storage |     ✅      |      ❌      | Terraform holds the settings, CI deploys updates, Cloud Logging keeps the logs, Cloud Scheduler runs the tasks and Cloud Storage holds the library |
 
 ## License
 
